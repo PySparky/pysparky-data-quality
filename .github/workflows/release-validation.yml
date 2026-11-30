@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   validate:
-    uses: PySparky/.github/.github/workflows/python-package.yml@203993a93846047ff66e0a3c29ba514801ebd547
+    uses: PySparky/.github/.github/workflows/python-package.yml@b4ae890bded57793705ad7f1e514a6e8741912f3
     with:
       test_matrix: >-
         [{"python":"3.10.22","java":"","spark":""},
