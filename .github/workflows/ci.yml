@@ -1,0 +1,20 @@
+name: Package validation
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    uses: PySparky/.github/.github/workflows/python-package.yml@b4ae890bded57793705ad7f1e514a6e8741912f3
+    with:
+      test_matrix: >-
+        [{"python":"3.10.22","java":"","spark":""},
+         {"python":"3.11.18","java":"","spark":""}]
+      release_python_version: 3.11.18
+      license_check_script: scripts/check_license_consistency.py

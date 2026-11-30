@@ -1,0 +1,34 @@
+# Python/Java candidate pins have been tested in the PySparky baseline matrix.
+[tools]
+python = "3.11.18"
+java = "temurin-17.0.21.1+2"
+uv = "0.13.10"
+
+[tasks.setup]
+description = "Sync the locked project and local Spark development dependency"
+run = "uv sync --locked --group spark"
+
+[tasks.test]
+run = "uv run --no-sync pytest"
+
+[tasks.lint]
+run = "uv run --no-sync ruff check ."
+
+[tasks.format]
+run = "uv run --no-sync ruff format ."
+
+[tasks.format-check]
+run = "uv run --no-sync ruff format --check ."
+
+[tasks.typecheck]
+run = "uv run --no-sync mypy src"
+
+[tasks.check]
+depends = ["lint", "format-check", "typecheck", "test"]
+
+[tasks.build]
+run = "uv build"
+
+[tasks.license-check]
+depends = ["build"]
+run = "python scripts/check_license_consistency.py --dist dist"

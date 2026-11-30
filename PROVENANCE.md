@@ -1,0 +1,15 @@
+# License and source provenance
+
+## Initial package scaffold
+
+- The package layout, new README, metadata, tests, and release checks were authored for this repository from PySparky's Data Quality requirements.
+- No source code, tests, examples, or documentation were copied or adapted from the legacy core implementation.
+- The existing core repository's CC0-1.0 license and prior grants remain unchanged; its implementation is not included here and is not a dependency of this package.
+- No third-party code, tests, documentation passages, or assets are included in the initial source or built distributions.
+- Original code and documentation created for this repository use MIT. The repository keeps this record alongside its `LICENSE`, README, and package metadata.
+
+## External references
+
+- [Apache Spark Python API documentation](https://spark.apache.org/docs/latest/api/python/): consulted for public PySpark API and packaging behavior; no source code was copied.
+
+Re-audit provenance before incorporating any external implementation, test fixture, example, documentation text, or asset. Record the upstream source, exact license, retained copyright/notice, and files affected in this document and `THIRD-PARTY-NOTICES.md`.
