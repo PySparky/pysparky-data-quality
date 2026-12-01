@@ -14,7 +14,7 @@ jobs:
     uses: PySparky/.github/.github/workflows/python-package.yml@b4ae890bded57793705ad7f1e514a6e8741912f3
     with:
       test_matrix: >-
-        [{"python":"3.10.22","java":"","spark":""},
-         {"python":"3.11.18","java":"","spark":""}]
+        [{"python":"3.10.22","java":"temurin-17.0.21.1+2","spark":"3.5.8"},
+         {"python":"3.11.18","java":"temurin-17.0.21.1+2","spark":"3.5.8"}]
       release_python_version: 3.11.18
       license_check_script: scripts/check_license_consistency.py

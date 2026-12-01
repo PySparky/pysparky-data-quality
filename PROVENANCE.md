@@ -7,6 +7,7 @@
 - The existing core repository's CC0-1.0 license and prior grants remain unchanged; its implementation is not included here and is not a dependency of this package.
 - No third-party code, tests, documentation passages, or assets are included in the initial source or built distributions.
 - Original code and documentation created for this repository use MIT. The repository keeps this record alongside its `LICENSE`, README, and package metadata.
+- DQ-002 rule and validator APIs were independently implemented from the PySparky Data Quality requirements in the migration handoff. No legacy core source, tests, examples, or documentation were copied or adapted.
 
 ## External references
 
