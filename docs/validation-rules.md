@@ -1,6 +1,6 @@
 # Validation rules
 
-The package provides named row-rule expressions, an immutable ordered registry, lazy row annotation/splitting, and explicit dataset/schema expectations. A versioned aggregate validation report remains future work.
+The package provides named row-rule expressions, an immutable ordered registry, lazy row annotation/splitting, explicit dataset/schema expectations, and versioned aggregate validation reports.
 
 ## Define rules
 
@@ -97,7 +97,7 @@ schema_result = expectations.schema_matches(
 
 Type values may be canonical PySpark `DataType.typeName()` strings or PySpark `DataType` instances. Required, forbidden, type, and nullability names are compared case-insensitively. Missing expected fields, forbidden fields, type mismatches, and nullability mismatches appear in `violations`. Duplicate or case-equivalent input schema names make the check fail as ambiguous. Nested schema matching is unsupported; expected array, map, and struct types raise `ExpectationDefinitionError` rather than receiving a partial check.
 
-`schema_matches` runs when explicitly called, but it only reads `dataframe.schema`; it does not scan rows. Dataset expectations are explicit actions, while schema expectations use metadata. DQ-005 will combine expectation outcomes and row-rule evaluation into a versioned `ValidationReport`.
+`schema_matches` runs when explicitly called, but it only reads `dataframe.schema`; it does not scan rows. Dataset expectations are explicit actions, while schema expectations use metadata. `DataValidator.validate` evaluates every row rule in one aggregate action and returns a versioned `ValidationReport`; an empty validator returns an empty report without scanning rows. Use `ValidationReport.from_outcomes` and `ValidationReport.combine` to add already evaluated dataset/schema results without triggering another action. See the [migration guide](migration.md) for the version 1 report shape and exact action boundaries.
 
 ## References
 
