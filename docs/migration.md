@@ -64,9 +64,7 @@ row_report = DataValidator(
 unique_outcome = expectations.unique(dataframe, "record_id", null_policy="fail")
 report = ValidationReport.combine(
     row_report,
-    ValidationReport.from_outcomes(
-        {"record_id_unique": ("dataset", unique_outcome)}
-    ),
+    ValidationReport.from_outcomes({"record_id_unique": ("dataset", unique_outcome)}),
 )
 payload = report.to_dict()
 ```
