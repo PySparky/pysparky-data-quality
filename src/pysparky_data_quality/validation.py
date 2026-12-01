@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from pyspark.sql import Column, DataFrame
 
+    from .report import ValidationReport
+
 NullPolicy = Literal["fail", "pass"]
 
 
@@ -146,6 +148,71 @@ class DataValidator:
             dataframe.filter(valid_condition),
             dataframe.filter(~valid_condition),
         )
+
+    def validate(self, dataframe: DataFrame) -> ValidationReport:
+        """Evaluate row rules in one explicit action and return a report.
+
+        Each rule result includes total and failed row counts. Empty validators
+        return an empty report without scanning the DataFrame. Spark failures
+        become ``error`` results; invalid Python definitions still raise.
+        """
+        dataframe = _require_dataframe(dataframe)
+        from .report import CheckResult, ValidationReport
+
+        if not self._rules:
+            return ValidationReport()
+
+        from py4j.protocol import Py4JError  # type: ignore[import-untyped]
+        from pyspark.errors import PySparkException
+
+        try:
+            from pyspark.sql import functions as F
+
+            row_count_name = "__pysparky_dq_validation_row_count"
+            failed_names = tuple(
+                f"__pysparky_dq_validation_failed_{index}"
+                for index in range(len(self._rules))
+            )
+            aggregations = [F.count(F.lit(1)).alias(row_count_name)]
+            for rule, failed_name in zip(self._rules, failed_names, strict=True):
+                failed_rows = F.when(rule.predicate(), F.lit(0)).otherwise(F.lit(1))
+                aggregations.append(
+                    F.coalesce(F.sum(failed_rows), F.lit(0))
+                    .cast("long")
+                    .alias(failed_name)
+                )
+            result = dataframe.agg(*aggregations).collect()[0]
+        except (PySparkException, Py4JError) as exc:
+            return ValidationReport(
+                checks=tuple(
+                    CheckResult.from_error(rule.name, "row", exc)
+                    for rule in self._rules
+                )
+            )
+
+        row_count = int(result[row_count_name])
+        checks = []
+        for rule, failed_name in zip(self._rules, failed_names, strict=True):
+            failed_count = int(result[failed_name])
+            checks.append(
+                CheckResult(
+                    check_id=rule.name,
+                    scope="row",
+                    status="failed" if failed_count else "passed",
+                    metrics=(
+                        ("row_count", row_count),
+                        ("passed_rows", row_count - failed_count),
+                        ("failed_rows", failed_count),
+                    ),
+                    null_policy=rule.null_policy,
+                    violations=(
+                        (f"{failed_count} rows failed rule {rule.name!r}",)
+                        if failed_count
+                        else ()
+                    ),
+                )
+            )
+        return ValidationReport(checks=tuple(checks))
 
 
 def _require_dataframe(dataframe: object) -> DataFrame:
