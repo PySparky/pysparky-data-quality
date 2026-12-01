@@ -11,6 +11,7 @@
 - DQ-003 row annotation and split methods/tests were independently implemented from issue #5 and the migration handoff. No legacy core source, tests, examples, or documentation were copied or adapted.
 - DQ-004 expectation checks, outcomes, and tests were independently implemented from issue #7 and the migration handoff. PySpark public API documentation was consulted; no legacy core source, tests, examples, or documentation were copied or adapted.
 - DQ-005 report models, row-rule aggregation, migration mapping, and tests were independently authored from issue #9, the migration handoff, and the local symbol inventory. The legacy core's CC0 implementation and tests were not copied or adapted.
+- The repository-level `AGENTS.md` was independently authored from PySparky issue #11 and the owner's one-board decision. It contains no third-party policy text or implementation code and does not change the license scope.
 
 ## External references
 
