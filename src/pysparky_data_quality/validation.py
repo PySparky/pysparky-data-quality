@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import reduce
+from operator import and_
 from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
-    from pyspark.sql import Column
+    from pyspark.sql import Column, DataFrame
 
 NullPolicy = Literal["fail", "pass"]
 
@@ -89,3 +91,72 @@ class DataValidator:
     def with_rule(self, rule: ValidationRule) -> DataValidator:
         """Return a new validator with rule appended, preserving this instance."""
         return DataValidator((*self._rules, rule))
+
+    def annotate(self, dataframe: DataFrame) -> DataFrame:
+        """Add one boolean result column per rule without running an action.
+
+        Each result column uses its rule's name. Existing columns are preserved
+        in order. Names that collide under case-insensitive comparison are
+        rejected so behavior does not depend on Spark's resolver setting.
+        """
+        dataframe = _require_dataframe(dataframe)
+        if not self._rules:
+            return dataframe
+
+        input_columns = dataframe.columns
+        normalized_inputs = [name.casefold() for name in input_columns]
+        if len(set(normalized_inputs)) != len(normalized_inputs):
+            raise ValueError(
+                "cannot annotate a DataFrame with duplicate or case-equivalent "
+                "column names"
+            )
+
+        rule_names = [rule.name for rule in self._rules]
+        normalized_rules = [name.casefold() for name in rule_names]
+        if len(set(normalized_rules)) != len(normalized_rules):
+            raise ValueError(
+                "rule annotation names collide under case-insensitive comparison"
+            )
+
+        input_name_set = set(normalized_inputs)
+        collisions = [name for name in rule_names if name.casefold() in input_name_set]
+        if collisions:
+            joined = ", ".join(repr(name) for name in collisions)
+            raise ValueError(
+                f"rule annotation columns collide with input columns: {joined}"
+            )
+
+        annotations = [rule.predicate().alias(rule.name) for rule in self._rules]
+        return dataframe.select("*", *annotations)
+
+    def split(self, dataframe: DataFrame) -> tuple[DataFrame, DataFrame]:
+        """Return lazy ``(valid, invalid)`` frames with the original schema.
+
+        A row is valid only when every normalized rule predicate is true. With
+        no rules, the empty conjunction is true and all rows are valid. The two
+        outputs are mutually exclusive and collectively exhaustive.
+        """
+        dataframe = _require_dataframe(dataframe)
+        from pyspark.sql import functions as F
+
+        valid_condition = reduce(
+            and_, (rule.predicate() for rule in self._rules), F.lit(True)
+        )
+        return (
+            dataframe.filter(valid_condition),
+            dataframe.filter(~valid_condition),
+        )
+
+
+def _require_dataframe(dataframe: object) -> DataFrame:
+    try:
+        from pyspark.sql import DataFrame
+    except ImportError as exc:
+        raise ImportError(
+            "PySpark is required for DataFrame validation; install the optional "
+            "spark extra or use a Spark-provided environment"
+        ) from exc
+
+    if not isinstance(dataframe, DataFrame):
+        raise TypeError("dataframe must be a PySpark DataFrame")
+    return dataframe

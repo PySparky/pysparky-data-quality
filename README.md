@@ -1,6 +1,6 @@
 # PySparky Data Quality
 
-Composable, native PySpark data-quality rules and reports. This repository is being bootstrapped from an independently authored specification; the public API is not available yet.
+Composable, native PySpark data-quality rules. This independently installable package is developed from clean-room PySparky specifications.
 
 ## Installation model
 
@@ -14,7 +14,7 @@ The optional spark extra pins PySpark 3.5.8 for standalone development. Managed 
 
 ## Current API
 
-The current source tree provides named row-rule expressions and an ordered DataValidator registry. The initial rule factories are rules.not_null and rules.between. The rule contract, SQL NULL behavior, and current API limits are documented in [Validation rules](docs/validation-rules.md). DataFrame annotation, splitting, dataset rules, and schema rules are separate backlog tasks and are not part of this API yet.
+The current source tree provides named row-rule expressions, an ordered `DataValidator` registry, lazy row annotation, and valid/invalid splitting. The rule factories are `rules.not_null` and `rules.between`. Annotation adds one boolean column per rule; splitting returns two lazy DataFrames with the original schema. Both use each rule's explicit SQL NULL policy. Dataset rules, schema rules, and structured validation reports remain planned work. See [Validation rules](docs/validation-rules.md) for output-column, collision, and action-boundary details.
 
 ## Tested compatibility
 
@@ -25,20 +25,20 @@ The current API is tested on these exact tuples:
 | 3.10.22 | 17.0.21.1+2 | 3.5.8 |
 | 3.11.18 | 17.0.21.1+2 | 3.5.8 |
 
-CI and tag-triggered release validation exercise these tuples. Add another tuple only after its full suite passes. This bootstrap has no published release; do not treat the package name as reserved on PyPI.
+CI and tag-triggered release validation exercise these tuples. Add another tuple only after its full suite passes. The package has no published release; do not treat its name as reserved on PyPI.
 
 ## Development
 
-Use mise for the pinned local tools and uv for the project environment:
+Use mise to activate the pinned Python, Java, and uv versions, and uv for project dependencies. Running through `mise exec` puts the pinned Java on the path for local Spark workers:
 
 ```sh
 mise install python@3.11.18 java@temurin-17.0.21.1+2 uv@0.13.10
-uv sync --locked --group spark
-uv run --no-sync pytest
-uv run --no-sync ruff check .
-uv run --no-sync mypy src
-uv build
-python scripts/check_license_consistency.py --dist dist
+mise exec python@3.11.18 java@temurin-17.0.21.1+2 uv@0.13.10 -- uv sync --locked --group spark
+mise exec python@3.11.18 java@temurin-17.0.21.1+2 uv@0.13.10 -- uv run --no-sync pytest
+mise exec python@3.11.18 java@temurin-17.0.21.1+2 uv@0.13.10 -- uv run --no-sync ruff check .
+mise exec python@3.11.18 java@temurin-17.0.21.1+2 uv@0.13.10 -- uv run --no-sync mypy src
+mise exec python@3.11.18 java@temurin-17.0.21.1+2 uv@0.13.10 -- uv build
+mise exec python@3.11.18 java@temurin-17.0.21.1+2 uv@0.13.10 -- python scripts/check_license_consistency.py --dist dist
 ```
 
 The `spark` dependency group pins the local development runtime; CI installs each explicitly supported Spark version into its own job. The release validation workflow checks the source files and built artifacts for consistent license metadata. It does not publish to PyPI.
