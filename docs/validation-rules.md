@@ -1,6 +1,6 @@
 # Validation rules
 
-The package provides named row-rule expressions, an immutable ordered registry, lazy row annotation, and lazy valid/invalid splitting. Dataset/schema checks and structured validation reports remain future work.
+The package provides named row-rule expressions, an immutable ordered registry, lazy row annotation/splitting, and explicit dataset/schema expectations. A versioned aggregate validation report remains future work.
 
 ## Define rules
 
@@ -53,10 +53,60 @@ DataValidator accepts an iterable of ValidationRule objects and stores an ordere
 
 Rule names must be non-empty strings without leading or trailing whitespace. The registry checks exact duplicate names. The annotation API additionally rejects names that collide under case-insensitive comparison with each other or with an input column.
 
+## Dataset expectations
+
+Import `expectations` from the package to run a named check directly. Each call returns an immutable `ExpectationOutcome` with `passed`, ordered serializable `metrics`, and human-readable `violations`. A failed check is a normal result; an invalid definition raises `ExpectationDefinitionError`, and a failed Spark action raises `ExpectationEvaluationError` with the original exception chained as its cause.
+
+```python
+from pysparky_data_quality import expectations
+
+unique_result = expectations.unique(
+    dataframe,
+    ["tenant_id", "account_id"],
+    null_policy="fail",
+)
+if not unique_result.passed:
+    print(dict(unique_result.metrics), unique_result.violations)
+
+size_result = expectations.row_count(dataframe, min_rows=1, max_rows=1_000_000)
+```
+
+`unique(dataframe, columns, null_policy=...)` accepts one name or a sequence of names. A string is treated as one column, never as an iterable of characters. The NULL policies are:
+
+- `fail`: any row with a NULL key fails the expectation; duplicate groups are still measured.
+- `equal`: NULL key values participate in duplicate grouping as equal values.
+- `distinct`: rows with any NULL key component are excluded from duplicate detection.
+
+The outcome reports `duplicate_key_groups`, `null_key_rows`, and the selected NULL policy. One grouped aggregate computes these metrics. `row_count` uses inclusive `min_rows`/`max_rows` bounds and returns the actual count; an empty DataFrame has a row count of zero.
+
+`cardinality(dataframe, source, target, relationship=..., null_policy=...)` checks mappings between source and target key sets in one DataFrame. `many_to_one` requires each source key to map to at most one target key; `one_to_many` applies the reverse constraint; `one_to_one` enforces both. Source/target keys can each be a string or a sequence. Exact duplicate source/target pairs do not violate cardinality. NULL policies use the same rules as `unique`. Each dataset function runs one explicit aggregate action when called; it is never triggered by importing the package or constructing row rules.
+
+## Schema expectations
+
+`expectations.schema_matches(...)` compares top-level schema metadata without scanning rows or triggering a DataFrame action:
+
+```python
+schema_result = expectations.schema_matches(
+    dataframe,
+    required_columns=["account_id", "created_at"],
+    forbidden_columns=["legacy_id"],
+    data_types={"account_id": "integer", "created_at": "timestamp"},
+    nullable={"account_id": False},
+)
+```
+
+Type values may be canonical PySpark `DataType.typeName()` strings or PySpark `DataType` instances. Required, forbidden, type, and nullability names are compared case-insensitively. Missing expected fields, forbidden fields, type mismatches, and nullability mismatches appear in `violations`. Duplicate or case-equivalent input schema names make the check fail as ambiguous. Nested schema matching is unsupported; expected array, map, and struct types raise `ExpectationDefinitionError` rather than receiving a partial check.
+
+`schema_matches` runs when explicitly called, but it only reads `dataframe.schema`; it does not scan rows. Dataset expectations are explicit actions, while schema expectations use metadata. DQ-005 will combine expectation outcomes and row-rule evaluation into a versioned `ValidationReport`.
+
 ## References
 
 - [Column.isNotNull](https://spark.apache.org/docs/3.5.8/api/python/reference/pyspark.sql/api/pyspark.sql.Column.isNotNull.html)
 - [Column.between](https://spark.apache.org/docs/3.5.8/api/python/reference/pyspark.sql/api/pyspark.sql.Column.between.html)
 - [DataFrame.transform](https://spark.apache.org/docs/3.5.8/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.transform.html)
 - [DataFrame.filter](https://spark.apache.org/docs/3.5.8/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.filter.html)
+- [DataFrame.groupBy](https://spark.apache.org/docs/3.5.8/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.groupBy.html)
+- [GroupedData.agg](https://spark.apache.org/docs/3.5.8/api/python/reference/pyspark.sql/api/pyspark.sql.GroupedData.agg.html)
+- [StructField](https://spark.apache.org/docs/3.5.8/api/python/reference/pyspark.sql/api/pyspark.sql.types.StructField.html)
+- [DataType.typeName](https://spark.apache.org/docs/3.5.8/api/python/reference/pyspark.sql/api/pyspark.sql.types.DataType.html)
 - [DataFrame laziness and actions](https://spark.apache.org/docs/3.5.8/api/python/getting_started/quickstart_df.html)
