@@ -5,7 +5,7 @@ import sys
 def test_package_import_does_not_import_pyspark() -> None:
     code = (
         "import sys; from pysparky_data_quality import DataValidator, "
-        "ValidationRule, rules; assert 'pyspark' not in sys.modules"
+        "ValidationRule, expectations, rules; assert 'pyspark' not in sys.modules"
     )
     result = subprocess.run(
         [sys.executable, "-c", code],

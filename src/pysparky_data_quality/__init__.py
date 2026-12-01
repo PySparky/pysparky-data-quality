@@ -1,6 +1,6 @@
 """Composable data-quality rules for native PySpark DataFrames."""
 
-from . import rules
+from . import expectations, rules
 from .validation import DataValidator, ValidationRule
 
-__all__ = ("DataValidator", "ValidationRule", "rules")
+__all__ = ("DataValidator", "ValidationRule", "expectations", "rules")

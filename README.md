@@ -14,7 +14,7 @@ The optional spark extra pins PySpark 3.5.8 for standalone development. Managed 
 
 ## Current API
 
-The current source tree provides named row-rule expressions, an ordered `DataValidator` registry, lazy row annotation, and valid/invalid splitting. The rule factories are `rules.not_null` and `rules.between`. Annotation adds one boolean column per rule; splitting returns two lazy DataFrames with the original schema. Both use each rule's explicit SQL NULL policy. Dataset rules, schema rules, and structured validation reports remain planned work. See [Validation rules](docs/validation-rules.md) for output-column, collision, and action-boundary details.
+The current source tree provides named row-rule expressions, an ordered `DataValidator` registry, lazy row annotation and splitting, plus explicit dataset and top-level schema expectations in `expectations`. Dataset checks cover uniqueness, row counts, and key cardinality; schema checks inspect field names, types, and nullability. Structured validation reports remain planned work. See [Validation rules](docs/validation-rules.md) for NULL semantics, metrics, and action boundaries.
 
 ## Tested compatibility
 
