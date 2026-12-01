@@ -10,7 +10,22 @@ The package will not install PySpark as a mandatory dependency. In a managed Spa
 python -m pip install 'pysparky-data-quality[spark]'
 ```
 
-The current extra permits PySpark `>=3.3,<4`. This initial scaffold has no Spark APIs, so it does not yet claim a Data Quality API compatibility matrix. Exact supported tuples will be added to CI as APIs are implemented and tested. This bootstrap has no published release; do not treat the package name as reserved on PyPI.
+The optional spark extra pins PySpark 3.5.8 for standalone development. Managed Spark environments can provide their own PySpark installation. The package's top-level imports do not import PySpark or create a SparkSession.
+
+## Current API
+
+The current source tree provides named row-rule expressions and an ordered DataValidator registry. The initial rule factories are rules.not_null and rules.between. The rule contract, SQL NULL behavior, and current API limits are documented in [Validation rules](docs/validation-rules.md). DataFrame annotation, splitting, dataset rules, and schema rules are separate backlog tasks and are not part of this API yet.
+
+## Tested compatibility
+
+The current API is tested on these exact tuples:
+
+| Python | Temurin Java | PySpark |
+|---|---|---|
+| 3.10.22 | 17.0.21.1+2 | 3.5.8 |
+| 3.11.18 | 17.0.21.1+2 | 3.5.8 |
+
+CI and tag-triggered release validation exercise these tuples. Add another tuple only after its full suite passes. This bootstrap has no published release; do not treat the package name as reserved on PyPI.
 
 ## Development
 

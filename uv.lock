@@ -579,7 +579,7 @@ spark = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pyspark", marker = "extra == 'spark'", specifier = ">=3.3,<4.0" }]
+requires-dist = [{ name = "pyspark", marker = "extra == 'spark'", specifier = "==3.5.8" }]
 provides-extras = ["spark"]
 
 [package.metadata.requires-dev]
